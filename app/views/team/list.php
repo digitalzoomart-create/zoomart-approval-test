@@ -1,100 +1,123 @@
 <?php
 $page_title = 'გუნდის მართვა — ZooFlow';
 $R = role_labels();
-$B = role_badge_colors();
-$personRow = function ($person, $isDirector) use ($R, $B, $u) {
+$personRow = function ($person, $isDirector) use ($R, $u) {
     $id = (int) $person['id'];
+    $active = (int) $person['is_active'];
     $role = !empty($person['is_superuser']) && !$person['role'] ? ROLE_ADMIN : $person['role'];
+    $name = full_name($person);
     ob_start(); ?>
-      <div class="team-person-row flex flex-wrap items-center justify-between gap-4 px-5 py-4<?= (int) $person['is_active'] ? '' : ' opacity-50' ?>">
-        <div>
-          <div class="text-sm font-medium"><?= e(full_name($person)) ?><?= $isDirector ? ' <span class="text-xs text-gray-400">(დირექტორი)</span>' : '' ?></div>
-          <div class="text-xs text-gray-500"><?= e($person['username']) ?><?= $person['email'] ? ' &middot; ' . e($person['email']) : '' ?><?= !empty($person['must_change_password']) ? ' &middot; <span class="text-amber-600">დროებითი პაროლი</span>' : '' ?></div>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <span class="badge badge-<?= e(label_of($B, $role, 'gray')) ?>"><?= e(label_of($R, $role)) ?></span>
-          <?php if (!(int) $person['is_active']): ?><span class="badge badge-gray">არააქტიური</span><?php endif; ?>
-          <a href="<?= e(url('/management/team/' . $id . '/edit/')) ?>" class="text-sm text-brand-600 hover:underline">რედაქტირება</a>
-          <form method="post" action="<?= e(url('/management/team/' . $id . '/reset-password/')) ?>" onsubmit="return confirm('შევუქმნათ <?= e(addslashes(full_name($person))) ?>-ს ახალი დროებითი პაროლი? ძველი პაროლი აღარ იმუშავებს.');">
-            <?= csrf_field() ?>
-            <button type="submit" class="text-sm text-gray-600 hover:underline">პაროლის აღდგენა</button>
-          </form>
-          <?php if ($id !== (int) $u['id']): ?>
-          <form method="post" action="<?= e(url('/management/team/' . $id . '/toggle-active/')) ?>">
-            <?= csrf_field() ?>
-            <button type="submit" class="text-sm <?= (int) $person['is_active'] ? 'text-red-600' : 'text-emerald-600' ?> hover:underline"><?= (int) $person['is_active'] ? 'დეაქტივაცია' : 'გააქტიურება' ?></button>
-          </form>
-          <?php endif; ?>
-        </div>
+    <li class="person<?= $active ? '' : ' inactive' ?>">
+      <span class="avatar" aria-hidden="true"><?= e(initials($person['first_name'], $person['last_name'], $person['username'])) ?></span>
+      <div>
+        <span class="name"><?= e($name) ?></span>
+        <small><?= e($person['username']) ?><?= $person['email'] ? ' · ' . e($person['email']) : '' ?></small>
       </div>
+      <div class="person-tags">
+        <?php if ($isDirector): ?><span class="tag ok"><?= icon('department') ?>დირექტორი</span><?php endif; ?>
+        <span class="tag"><?= e(label_of($R, $role)) ?></span>
+        <?php if (!empty($person['must_change_password'])): ?><span class="tag ask"><?= icon('password') ?>დროებითი პაროლი</span><?php endif; ?>
+        <?php if (!$active): ?><span class="tag soft"><?= icon('stop') ?>არააქტიური</span><?php endif; ?>
+      </div>
+      <div class="person-actions">
+        <a class="btn btn-sm" href="<?= e(url('/management/team/' . $id . '/edit/')) ?>">რედაქტირება<span class="sr-only">: <?= e($name) ?></span></a>
+        <details class="more">
+          <summary aria-label="სხვა მოქმედებები: <?= e($name) ?>"><?= icon('more') ?></summary>
+          <div class="popover">
+            <form method="post" action="<?= e(url('/management/team/' . $id . '/reset-password/')) ?>">
+              <?= csrf_field() ?>
+              <button type="submit" data-confirm="<?= e('შევუქმნათ ' . $name . '-ს ახალი დროებითი პაროლი? ძველი პაროლი აღარ იმუშავებს.') ?>"><?= icon('password') ?>პაროლის აღდგენა</button>
+            </form>
+            <?php if ($id !== (int) $u['id']): ?>
+            <form method="post" action="<?= e(url('/management/team/' . $id . '/toggle-active/')) ?>">
+              <?= csrf_field() ?>
+              <?php if ($active): ?>
+                <button type="submit" class="link-danger" data-confirm="<?= e('დავადეაქტივოთ ' . $name . '? სისტემაში შესვლას ვეღარ შეძლებს.') ?>"><?= icon('stop') ?>დეაქტივაცია</button>
+              <?php else: ?>
+                <button type="submit"><?= icon('check') ?>გააქტიურება</button>
+              <?php endif; ?>
+            </form>
+            <?php endif; ?>
+          </div>
+        </details>
+      </div>
+    </li>
     <?php return ob_get_clean();
 };
 ?>
-<div class="page-view page-team">
-<div class="flex items-center justify-between mb-1">
-  <h1 class="page-title text-2xl font-bold tracking-tight">გუნდის მართვა</h1>
+<div class="page-head">
+  <div>
+    <h1>გუნდის მართვა</h1>
+    <p>თანამშრომლები, დეპარტამენტის დირექტორები, როლები და პაროლების აღდგენა.</p>
+  </div>
+  <div class="page-actions">
+    <a href="<?= e(url('/management/categories/')) ?>" class="btn"><?= icon('categories') ?>კატეგორიები</a>
+    <a href="<?= e(url('/management/departments/new/')) ?>" class="btn"><?= icon('department') ?>ახალი დეპარტამენტი</a>
+    <a href="<?= e(url('/management/team/new/')) ?>" class="btn btn-primary"><?= icon('new') ?>ახალი თანამშრომელი</a>
+  </div>
 </div>
-<p class="text-sm text-gray-500 mb-6">აქ დაამატებთ თანამშრომლებს, დანიშნავთ დეპარტამენტის დირექტორებს, მართავთ როლებს და აღადგენთ დავიწყებულ პაროლებს.</p>
 
 <?php if ($temp_password): ?>
-<div class="card p-5 mb-6 !border-amber-100 bg-amber-50/60" role="status">
-  <div class="text-sm font-semibold text-amber-900 mb-2">ახალი დროებითი პაროლი — <?= e($temp_password['name']) ?></div>
-  <div class="text-sm">მომხმარებელი: <code class="font-medium"><?= e($temp_password['username']) ?></code></div>
-  <div class="text-sm">დროებითი პაროლი: <code class="font-bold text-lg tracking-wider select-all"><?= e($temp_password['password']) ?></code></div>
-  <p class="text-xs text-gray-600 mt-2">ეს პაროლი მხოლოდ ახლა ჩანს — გადაეცით პირადად. პირველივე შესვლისას სისტემა სთხოვს საკუთარი პაროლის დაყენებას.</p>
+<div class="notice ok" role="status" style="margin-bottom:var(--gap)">
+  <?= icon('password') ?>
+  <div>
+    <b>ახალი დროებითი პაროლი — <?= e($temp_password['name']) ?></b>
+    <p>მომხმარებელი: <b><?= e($temp_password['username']) ?></b></p>
+    <span class="temp-pass" id="temp-pass"><?= e($temp_password['password']) ?></span>
+    <p class="hint" style="margin-top:6px">პაროლი მხოლოდ ახლა ჩანს — გადაეცით პირადად. პირველივე შესვლისას სისტემა საკუთარი პაროლის დაყენებას მოსთხოვს.</p>
+  </div>
 </div>
 <?php endif; ?>
 
-<div class="team-toolbar flex flex-wrap gap-2 mb-8">
-  <a href="<?= e(url('/management/team/new/')) ?>" class="btn btn-primary">+ ახალი თანამშრომელი</a>
-  <a href="<?= e(url('/management/departments/new/')) ?>" class="btn btn-secondary">+ ახალი დეპარტამენტი</a>
-  <a href="<?= e(url('/management/categories/')) ?>" class="btn btn-secondary ml-auto">კატეგორიების მართვა</a>
-</div>
-
-<?php foreach ($departments as $dept): $list = isset($members[$dept['id']]) ? $members[$dept['id']] : array(); $mgr = $dept['manager_id'] ? user_by_id($dept['manager_id']) : null; ?>
-<section class="mb-5">
-  <div class="card overflow-hidden">
-    <div class="team-department-heading flex flex-wrap items-start justify-between gap-4 px-5 py-5 bg-gray-50/60 border-b border-gray-50">
-      <div>
-        <h2 class="font-semibold"><?= e($dept['name']) ?></h2>
-        <?php if ($mgr): ?>
-          <p class="text-sm text-gray-500">დირექტორი: <span class="font-medium text-gray-700"><?= e(full_name($mgr)) ?></span></p>
-        <?php else: ?>
-          <p class="text-sm text-amber-600">დირექტორი ჯერ არ არის დანიშნული — ამ დეპარტამენტს ვერავინ დაუმტკიცებს მოთხოვნებს.</p>
-        <?php endif; ?>
-      </div>
-      <a href="<?= e(url('/management/departments/' . $dept['id'] . '/edit/')) ?>" class="text-sm text-brand-600 font-medium hover:underline shrink-0">დეპარტამენტის რედაქტირება</a>
+<?php foreach ($departments as $dept):
+    $list = isset($members[$dept['id']]) ? $members[$dept['id']] : array();
+    $mgr = $dept['manager_id'] ? user_by_id($dept['manager_id']) : null; ?>
+<section class="panel dept" aria-labelledby="dept-<?= (int) $dept['id'] ?>">
+  <div class="dept-head">
+    <div>
+      <h2 id="dept-<?= (int) $dept['id'] ?>"><?= e($dept['name']) ?></h2>
+      <?php if ($mgr): ?>
+        <p>დირექტორი: <b><?= e(full_name($mgr)) ?></b> · <?= count($list) ?> თანამშრომელი</p>
+      <?php else: ?>
+        <p class="warn"><?= icon('warn') ?> დირექტორი არ არის დანიშნული — ამ დეპარტამენტის მოთხოვნებს ვერავინ დაამტკიცებს.</p>
+      <?php endif; ?>
     </div>
-    <div class="divide-y divide-gray-50">
-      <?php foreach ($list as $person): ?>
-        <?= $personRow($person, (int) $person['id'] === (int) $dept['manager_id']) ?>
-      <?php endforeach; ?>
-      <?php if (!$list): ?><div class="px-5 py-4 text-sm text-gray-500">ამ დეპარტამენტში ჯერ არავინაა დამატებული.</div><?php endif; ?>
-    </div>
+    <a href="<?= e(url('/management/departments/' . (int) $dept['id'] . '/edit/')) ?>" class="btn btn-sm btn-quiet">დეპარტამენტის რედაქტირება</a>
   </div>
+  <?php if ($list): ?>
+  <ul>
+    <?php foreach ($list as $person): ?><?= $personRow($person, (int) $person['id'] === (int) $dept['manager_id']) ?><?php endforeach; ?>
+  </ul>
+  <?php else: ?>
+    <p class="empty" style="padding:14px 20px">ამ დეპარტამენტში ჯერ არავინაა.</p>
+  <?php endif; ?>
 </section>
 <?php endforeach; ?>
-<?php if (!$departments): ?><p class="text-sm text-gray-500 mb-6">ჯერ არცერთი დეპარტამენტი არ გაქვთ — დაამატეთ ზემოთ ღილაკით.</p><?php endif; ?>
+<?php if (!$departments): ?><p class="empty">დეპარტამენტი ჯერ არ არის — დაამატეთ ზემოთ ღილაკით.</p><?php endif; ?>
 
-<section class="mb-8">
-  <h2 class="section-label mb-3">კომპანიის მასშტაბის როლები</h2>
-  <p class="text-xs text-gray-500 mb-3">ფინანსები, კომპანიის დირექტორი, შესყიდვების მენეჯერი და ადმინისტრატორები — დეპარტამენტს არ საჭიროებენ.</p>
-  <div class="card divide-y divide-gray-50">
-    <?php foreach ($company_wide as $person): ?>
-      <?= $personRow($person, false) ?>
-    <?php endforeach; ?>
-    <?php if (!$company_wide): ?><div class="px-5 py-4 text-sm text-gray-500">ჯერ არავინაა დამატებული.</div><?php endif; ?>
+<section class="panel dept" aria-labelledby="dept-company">
+  <div class="dept-head">
+    <div>
+      <h2 id="dept-company">კომპანიის მასშტაბის როლები</h2>
+      <p>ფინანსები, კომპანიის დირექტორი, შესყიდვები და ადმინისტრატორები — დეპარტამენტს არ საჭიროებენ.</p>
+    </div>
   </div>
+  <?php if ($company_wide): ?>
+  <ul>
+    <?php foreach ($company_wide as $person): ?><?= $personRow($person, false) ?><?php endforeach; ?>
+  </ul>
+  <?php else: ?>
+    <p class="empty" style="padding:14px 20px">ჯერ არავინაა დამატებული.</p>
+  <?php endif; ?>
 </section>
 
 <?php if ($inactive_departments): ?>
-<section>
-  <h2 class="section-label mb-3">არააქტიური დეპარტამენტები</h2>
-  <div class="card divide-y divide-gray-50">
+<section class="panel" aria-labelledby="dept-off">
+  <h2 id="dept-off">არააქტიური დეპარტამენტები</h2>
+  <ul class="entries">
     <?php foreach ($inactive_departments as $d): ?>
-    <div class="flex items-center justify-between px-5 py-3 text-sm"><span class="text-gray-500"><?= e($d['name']) ?></span><a class="text-brand-600 hover:underline" href="<?= e(url('/management/departments/' . $d['id'] . '/edit/')) ?>">რედაქტირება</a></div>
+    <li class="entry"><span class="muted"><?= e($d['name']) ?></span><a class="link" href="<?= e(url('/management/departments/' . (int) $d['id'] . '/edit/')) ?>">რედაქტირება</a></li>
     <?php endforeach; ?>
-  </div>
+  </ul>
 </section>
 <?php endif; ?>
-</div>

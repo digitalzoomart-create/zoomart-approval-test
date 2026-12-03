@@ -1,78 +1,77 @@
 <?php
 $page_title = ($is_new ? 'ახალი თანამშრომელი' : 'თანამშრომლის რედაქტირება') . ' — ZooFlow';
-$err = function ($k) use ($errors) {
-    return isset($errors[$k]) ? '<p class="text-xs text-red-600 mt-1">' . e($errors[$k]) . '</p>' : '';
-};
 $order = array(ROLE_EMPLOYEE, ROLE_MANAGER, ROLE_FINANCE, ROLE_SENIOR, ROLE_PROCUREMENT, ROLE_ADMIN);
 $R = role_labels();
+$labels = array('first_name' => 'სახელი', 'username' => 'მომხმარებლის სახელი', 'password' => 'პაროლი',
+    'email' => 'ელფოსტა', 'role' => 'როლი', 'department_id' => 'დეპარტამენტი');
+$cls = function ($k) use ($errors) { return isset($errors[$k]) ? 'field invalid' : 'field'; };
+$desc = function ($k, $hint) use ($errors) {
+    $ids = trim($hint . (isset($errors[$k]) ? ' ' . $k . '-error' : ''));
+    return ($ids !== '' ? ' aria-describedby="' . e($ids) . '"' : '') . (isset($errors[$k]) ? ' aria-invalid="true"' : '');
+};
 ?>
-<div class="page-view page-team-form">
-<div class="form-container">
-  <h1 class="page-title text-2xl font-bold tracking-tight mb-1"><?= $is_new ? 'ახალი თანამშრომელი' : 'რედაქტირება — ' . e(full_name($obj)) ?></h1>
-  <p class="text-sm text-gray-500 mb-6">შეავსეთ ძირითადი მონაცემები და აირჩიეთ ერთი როლი — ეს განსაზღვრავს რისი ნახვა/გაკეთება შეუძლია ამ ადამიანს.</p>
-
-  <?php if ($errors): ?>
-    <div class="mb-4 rounded-xl bg-red-50 text-red-700 border border-red-100 px-4 py-3 text-sm" role="alert">გთხოვთ, შეასწოროთ მონიშნული ველები.</div>
-  <?php endif; ?>
-
-  <form method="post" class="card form-card p-5 sm:p-7 space-y-6" autocomplete="off" novalidate>
-    <?= csrf_field() ?>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-      <div>
-        <label class="field-label" for="p-first">სახელი *</label>
-        <input id="p-first" type="text" name="first_name" maxlength="150" value="<?= e($f['first_name']) ?>" class="input" required>
-        <?= $err('first_name') ?>
-      </div>
-      <div>
-        <label class="field-label" for="p-last">გვარი</label>
-        <input id="p-last" type="text" name="last_name" maxlength="150" value="<?= e($f['last_name']) ?>" class="input">
-      </div>
-    </div>
-
-    <div>
-      <label class="field-label" for="p-username">მომხმარებლის სახელი *</label>
-      <input id="p-username" type="text" name="username" maxlength="150" value="<?= e($f['username']) ?>" class="input"<?= $is_new ? ' required' : ' disabled' ?>>
-      <p class="text-xs text-gray-500 mt-1">ამით შედის სისტემაში — ლათინური ასოებით, გამოტოვებების გარეშე.</p>
-      <?= $err('username') ?>
-    </div>
-
-    <div>
-      <label class="field-label" for="p-password">პაროლი<?= $is_new ? ' *' : '' ?></label>
-      <input id="p-password" type="password" name="password" class="input" autocomplete="new-password"<?= $is_new ? ' required minlength="8"' : '' ?>>
-      <p class="text-xs text-gray-500 mt-1"><?= $is_new ? 'მინიმუმ 8 სიმბოლო — გადაეცით ამ ადამიანს პირველი შესვლისთვის.' : 'შეავსეთ მხოლოდ თუ გსურთ პაროლის შეცვლა — სხვა შემთხვევაში დატოვეთ ცარიელი. (ან გამოიყენეთ „პაროლის აღდგენა“ გუნდის გვერდზე.)' ?></p>
-      <?= $err('password') ?>
-    </div>
-
-    <div>
-      <label class="field-label" for="p-email">ელფოსტა</label>
-      <input id="p-email" type="email" name="email" maxlength="254" value="<?= e($f['email']) ?>" class="input">
-      <p class="text-xs text-gray-500 mt-1">აქ მოვა შეტყობინებები: დასამტკიცებელი მოთხოვნები, დამატებითი ინფოს მოთხოვნა, დამტკიცება/უარყოფა.</p>
-      <?= $err('email') ?>
-    </div>
-
-    <div>
-      <label class="field-label" for="p-role">როლი *</label>
-      <select id="p-role" name="role" class="input">
-        <?php foreach ($order as $k): ?><option value="<?= e($k) ?>"<?= $f['role'] === $k ? ' selected' : '' ?>><?= e($R[$k]) ?></option><?php endforeach; ?>
-      </select>
-      <p class="text-xs text-gray-500 mt-1">განსაზღვრავს, რისი გაკეთება შეუძლია ამ ადამიანს სისტემაში.</p>
-      <?= $err('role') ?>
-    </div>
-
-    <div>
-      <label class="field-label" for="p-dept">დეპარტამენტი</label>
-      <select id="p-dept" name="department_id" class="input">
-        <option value="">— არცერთი (კომპანიის მასშტაბის როლისთვის) —</option>
-        <?php foreach ($departments as $d): ?><option value="<?= (int) $d['id'] ?>"<?= (string) $f['department_id'] === (string) $d['id'] ? ' selected' : '' ?>><?= e($d['name']) ?></option><?php endforeach; ?>
-      </select>
-      <?= $err('department_id') ?>
-      <p class="text-xs text-gray-500 mt-1">თუ როლად აირჩევთ „დეპარტამენტის დირექტორს“, ეს ადამიანი ავტომატურად დაინიშნება ამ დეპარტამენტის დირექტორად (ჩაანაცვლებს წინანდელს, თუ ჰყავდა) და მის მოლოდინში მყოფ მოთხოვნებს მიიღებს.</p>
-    </div>
-
-    <div class="form-actions flex flex-wrap gap-3 pt-5">
-      <button type="submit" class="btn btn-primary">შენახვა</button>
-      <a href="<?= e(url('/management/team/')) ?>" class="btn btn-secondary">გაუქმება</a>
-    </div>
-  </form>
+<a class="crumb" href="<?= e(url('/management/team/')) ?>"><?= icon('back') ?>გუნდის მართვა</a>
+<div class="page-head">
+  <div>
+    <h1><?= $is_new ? 'ახალი თანამშრომელი' : e(full_name($obj)) ?></h1>
+    <p>როლი განსაზღვრავს, რას ხედავს და რას აკეთებს ეს ადამიანი სისტემაში.</p>
+  </div>
 </div>
-</div>
+
+<form method="post" autocomplete="off" novalidate style="max-width:860px">
+  <?= error_summary($errors, $labels) ?>
+  <?= csrf_field() ?>
+  <fieldset class="panel">
+    <legend>პირადი მონაცემები</legend>
+    <div class="fields">
+      <label class="<?= $cls('first_name') ?>" for="f-first_name"><span>სახელი <b class="req" aria-hidden="true">*</b></span>
+        <input id="f-first_name" type="text" name="first_name" maxlength="150" value="<?= e($f['first_name']) ?>" required<?= $desc('first_name', '') ?>>
+        <?= field_error($errors, 'first_name') ?>
+      </label>
+      <label class="field" for="f-last_name"><span>გვარი</span>
+        <input id="f-last_name" type="text" name="last_name" maxlength="150" value="<?= e($f['last_name']) ?>">
+      </label>
+      <label class="<?= $cls('email') ?> wide" for="f-email"><span>ელფოსტა</span>
+        <input id="f-email" type="email" name="email" maxlength="254" value="<?= e($f['email']) ?>"<?= $desc('email', 'email-hint') ?>>
+        <small class="hint" id="email-hint">აქ მოვა შეტყობინებები: დასამტკიცებელი მოთხოვნები, ინფორმაციის მოთხოვნა, დამტკიცება და უარყოფა.</small>
+        <?= field_error($errors, 'email') ?>
+      </label>
+    </div>
+  </fieldset>
+
+  <fieldset class="panel">
+    <legend>წვდომა</legend>
+    <div class="fields">
+      <label class="<?= $cls('username') ?>" for="f-username"><span>მომხმარებლის სახელი<?= $is_new ? ' <b class="req" aria-hidden="true">*</b>' : '' ?></span>
+        <input id="f-username" type="text" name="username" maxlength="150" value="<?= e($f['username']) ?>" autocapitalize="none" spellcheck="false"<?= $is_new ? ' required' : ' disabled' ?><?= $desc('username', 'username-hint') ?>>
+        <small class="hint" id="username-hint"><?= $is_new ? 'ამით შედის სისტემაში — ლათინური ასოებით, გამოტოვების გარეშე.' : 'მომხმარებლის სახელის შეცვლა შეუძლებელია.' ?></small>
+        <?= field_error($errors, 'username') ?>
+      </label>
+      <label class="<?= $cls('password') ?>" for="f-password"><span>პაროლი<?= $is_new ? ' <b class="req" aria-hidden="true">*</b>' : '' ?></span>
+        <input id="f-password" type="password" name="password" autocomplete="new-password"<?= $is_new ? ' required minlength="8"' : '' ?><?= $desc('password', 'password-hint') ?>>
+        <small class="hint" id="password-hint"><?= $is_new ? 'მინიმუმ 8 სიმბოლო — გადაეცით პირველი შესვლისთვის.' : 'შეავსეთ მხოლოდ შესაცვლელად. ან გამოიყენეთ „პაროლის აღდგენა“ გუნდის გვერდზე.' ?></small>
+        <?= field_error($errors, 'password') ?>
+      </label>
+      <label class="<?= $cls('role') ?>" for="f-role"><span>როლი <b class="req" aria-hidden="true">*</b></span>
+        <select id="f-role" name="role"<?= $desc('role', '') ?>>
+          <?php foreach ($order as $k): ?><option value="<?= e($k) ?>"<?= $f['role'] === $k ? ' selected' : '' ?>><?= e($R[$k]) ?></option><?php endforeach; ?>
+        </select>
+        <?= field_error($errors, 'role') ?>
+      </label>
+      <label class="<?= $cls('department_id') ?>" for="f-department_id"><span>დეპარტამენტი</span>
+        <select id="f-department_id" name="department_id"<?= $desc('department_id', 'dept-hint') ?>>
+          <option value="">— არცერთი (კომპანიის მასშტაბის როლი) —</option>
+          <?php foreach ($departments as $d): ?><option value="<?= (int) $d['id'] ?>"<?= (string) $f['department_id'] === (string) $d['id'] ? ' selected' : '' ?>><?= e($d['name']) ?></option><?php endforeach; ?>
+        </select>
+        <?= field_error($errors, 'department_id') ?>
+      </label>
+      <p class="hint wide" id="dept-hint">„დეპარტამენტის დირექტორის“ როლით ადამიანი ავტომატურად დაინიშნება არჩეული დეპარტამენტის დირექტორად (წინანდელს ჩაანაცვლებს) და მის მოლოდინში მყოფ მოთხოვნებს მიიღებს.</p>
+    </div>
+  </fieldset>
+
+  <div class="form-foot">
+    <button type="submit" class="btn btn-primary"><?= icon('check') ?>შენახვა</button>
+    <a href="<?= e(url('/management/team/')) ?>" class="btn btn-quiet">გაუქმება</a>
+    <span class="busy-status hint" role="status"></span>
+  </div>
+</form>

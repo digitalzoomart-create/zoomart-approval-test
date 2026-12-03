@@ -1,23 +1,26 @@
 <?php $page_title = ($is_new ? 'ახალი დეპარტამენტი' : 'დეპარტამენტის რედაქტირება') . ' — ZooFlow'; ?>
-<div class="page-view page-department-form">
-<div class="form-container">
-  <h1 class="page-title text-2xl font-bold tracking-tight mb-1"><?= $is_new ? 'ახალი დეპარტამენტი' : 'რედაქტირება — ' . e($obj['name']) ?></h1>
-  <p class="text-sm text-gray-500 mb-6">დეპარტამენტის დირექტორის დანიშვნა ხდება იმ ადამიანის ბარათიდან — <a href="<?= e(url('/management/team/')) ?>" class="text-brand-600 font-medium hover:underline">გუნდის მართვა</a>.</p>
-
-  <form method="post" class="card form-card p-5 sm:p-7 space-y-6" novalidate>
-    <?= csrf_field() ?>
-    <div>
-      <label class="field-label" for="d-name">დეპარტამენტის დასახელება *</label>
-      <input id="d-name" type="text" name="name" maxlength="120" value="<?= e($f['name']) ?>" class="input" required>
-      <?php if (isset($errors['name'])): ?><p class="text-xs text-red-600 mt-1"><?= e($errors['name']) ?></p><?php endif; ?>
-    </div>
-    <label class="flex items-center gap-2 text-sm">
-      <input type="checkbox" name="is_active" value="1" class="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"<?= (int) $f['is_active'] ? ' checked' : '' ?>> აქტიურია (გამორთვისას აღარ გამოჩნდება ახალი მოთხოვნის შექმნისას)
+<a class="crumb" href="<?= e(url('/management/team/')) ?>"><?= icon('back') ?>გუნდის მართვა</a>
+<div class="page-head">
+  <div>
+    <h1><?= $is_new ? 'ახალი დეპარტამენტი' : e($obj['name']) ?></h1>
+    <p>დირექტორს ნიშნავთ თანამშრომლის ბარათიდან — <a class="link" href="<?= e(url('/management/team/')) ?>">გუნდის მართვა</a>.</p>
+  </div>
+</div>
+<form method="post" class="panel narrow" novalidate>
+  <?= error_summary($errors, array('name' => 'დასახელება')) ?>
+  <?= csrf_field() ?>
+  <div class="fields" style="grid-template-columns:minmax(0,1fr)">
+    <label class="field<?= isset($errors['name']) ? ' invalid' : '' ?>" for="f-name"><span>დასახელება <b class="req" aria-hidden="true">*</b></span>
+      <input id="f-name" type="text" name="name" maxlength="120" value="<?= e($f['name']) ?>" required<?= invalid_attr($errors, 'name') ?>>
+      <?= field_error($errors, 'name') ?>
     </label>
-    <div class="form-actions flex flex-wrap gap-3 pt-5">
-      <button type="submit" class="btn btn-primary">შენახვა</button>
-      <a href="<?= e(url('/management/team/')) ?>" class="btn btn-secondary">გაუქმება</a>
-    </div>
-  </form>
-</div>
-</div>
+    <label class="check" for="f-is_active">
+      <input id="f-is_active" type="checkbox" name="is_active" value="1"<?= (int) $f['is_active'] ? ' checked' : '' ?>>
+      <span>აქტიურია<br><small>გამორთული დეპარტამენტი ახალი მოთხოვნის ფორმაში აღარ გამოჩნდება.</small></span>
+    </label>
+  </div>
+  <div class="form-foot">
+    <button type="submit" class="btn btn-primary"><?= icon('check') ?>შენახვა</button>
+    <a href="<?= e(url('/management/team/')) ?>" class="btn btn-quiet">გაუქმება</a>
+  </div>
+</form>

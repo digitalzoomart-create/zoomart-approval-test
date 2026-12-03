@@ -44,7 +44,7 @@ class U:
         if not loc:
             return ""
         html = self.s.get(loc if loc.startswith("http") else BASE + loc).text
-        msgs = re.findall(r'role="(?:alert|status)">([^<]+)<', html)
+        msgs = re.findall(r'role="(?:alert|status)">(?:<svg.*?</svg><span>)?([^<]+)<', html)
         return " | ".join(msgs)
 
 
@@ -222,13 +222,13 @@ r = a.post("/management/team/new/", {"first_name": "სალომე", "last_n
 check("admin creates person", sql("SELECT role FROM users WHERE username='salome.test'") == "Procurement Manager")
 sal = U("salome.test", "Salome2026!")
 check("new person can log in", sal.ok)
-check("procurement manager sees approvals menu with badge", 'scope=approvals' in sal.get("/").text and "badge badge-yellow" in sal.get("/").text)
+check("procurement manager sees approvals menu with badge", 'scope=approvals' in sal.get("/").text and 'class="count"' in sal.get("/").text)
 pid = sql("SELECT id FROM users WHERE username='salome.test'")
 r = a.post(f"/management/team/{pid}/reset-password/", page="/management/team/")
 page = a.s.get(BASE + r.headers["Location"]).text
-temp = re.search(r'select-all">([A-Za-z0-9]{10})<', page)
+temp = re.search(r'id="temp-pass">([A-Za-z0-9]{10})<', page)
 check("reset shows one-time temp password", temp is not None)
-check("temp password shown only once", re.search(r'select-all">', a.get("/management/team/").text) is None)
+check("temp password shown only once", re.search(r'id="temp-pass">', a.get("/management/team/").text) is None)
 sal2 = U("salome.test", temp.group(1))
 check("login with temp password forces password change", sal2.r.headers.get("Location", "").endswith("/account/password/"))
 check("other pages redirect to password change", sal2.get("/").headers.get("Location", "").endswith("/account/password/"))

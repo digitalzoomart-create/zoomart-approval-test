@@ -44,6 +44,38 @@ function page_dashboard() {
             'largest' => q_all("SELECT * FROM requests WHERE status <> 'DRAFT' ORDER BY estimated_cost DESC LIMIT 5"),
         );
     }
+
+    // Overview figures for the approved dashboard — always scoped to what this user may see.
+    list($vw, $vp) = visible_requests_sql($u);
+    $v['visible_total'] = (int) q_val("SELECT COUNT(*) FROM requests r WHERE r.status <> 'DRAFT' AND $vw", $vp);
+    $v['in_execution'] = (int) q_val("SELECT COUNT(*) FROM requests r WHERE r.status IN ('APPROVED','PURCHASE_IN_PROGRESS','PURCHASED') AND $vw", $vp);
+    $v['paid_month_visible'] = (float) q_val(
+        "SELECT COALESCE(SUM(COALESCE(r.actual_cost, r.estimated_cost)),0) FROM requests r WHERE r.status IN ('PAID','COMPLETED') AND r.currency = 'GEL' AND r.updated_at >= ? AND $vw",
+        array_merge(array(date('Y-m-01 00:00:00')), $vp)
+    );
+    $v['my_open_list'] = q_all("SELECT * FROM requests WHERE requester_id = ? AND status IN ($open) ORDER BY updated_at DESC LIMIT 6", array($uid));
+
+    $start = date('Y-m-01', strtotime('-11 months', strtotime(date('Y-m-01'))));
+    $rows = q_all(
+        "SELECT DATE_FORMAT(COALESCE(r.submitted_at, r.created_at), '%Y-%m') AS ym, SUM(r.estimated_cost) AS total
+           FROM requests r
+          WHERE r.status NOT IN ('DRAFT','CANCELLED') AND r.currency = 'GEL'
+            AND COALESCE(r.submitted_at, r.created_at) >= ? AND $vw
+          GROUP BY ym",
+        array_merge(array($start . ' 00:00:00'), $vp)
+    );
+    $byMonth = array();
+    foreach ($rows as $row) {
+        $byMonth[$row['ym']] = (float) $row['total'];
+    }
+    $series = array();
+    for ($i = 0; $i < 12; $i++) {
+        $ts = strtotime("+$i months", strtotime($start));
+        $ym = date('Y-m', $ts);
+        $m = (int) date('n', $ts);
+        $series[] = array('l' => ka_month($m, false) . ' ' . date('Y', $ts), 's' => ka_month($m), 'v' => isset($byMonth[$ym]) ? round($byMonth[$ym], 2) : 0);
+    }
+    $v['series'] = $series;
     render('dashboard', $v);
 }
 

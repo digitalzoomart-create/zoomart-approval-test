@@ -1,35 +1,34 @@
 <?php
 $page_title = 'პაროლის შეცვლა — ZooFlow';
-$err = function ($k) use ($errors) {
-    return isset($errors[$k]) ? '<p class="text-xs text-red-600 mt-1">' . e($errors[$k]) . '</p>' : '';
-};
+$labels = array('current_password' => $forced ? 'დროებითი პაროლი' : 'ამჟამინდელი პაროლი', 'new_password' => 'ახალი პაროლი', 'confirm_password' => 'გაიმეორეთ ახალი პაროლი');
+$cls = function ($k) use ($errors) { return isset($errors[$k]) ? 'field invalid' : 'field'; };
 ?>
-<div class="page-view page-team-form">
-<div class="form-container">
-  <h1 class="page-title text-2xl font-bold tracking-tight mb-1">პაროლის შეცვლა</h1>
-  <p class="text-sm text-gray-500 mb-6"><?= $forced ? 'თქვენ შეხვედით დროებითი პაროლით. გასაგრძელებლად დააყენეთ ახალი, მხოლოდ თქვენთვის ცნობილი პაროლი.' : 'შეიყვანეთ ამჟამინდელი პაროლი და აირჩიეთ ახალი.' ?></p>
-  <form method="post" class="card form-card p-5 sm:p-7 space-y-6" novalidate>
-    <?= csrf_field() ?>
-    <div>
-      <label class="field-label" for="pw-current"><?= $forced ? 'დროებითი პაროლი' : 'ამჟამინდელი პაროლი' ?> *</label>
-      <input id="pw-current" type="password" name="current_password" class="input" autocomplete="current-password" required>
-      <?= $err('current_password') ?>
-    </div>
-    <div>
-      <label class="field-label" for="pw-new">ახალი პაროლი *</label>
-      <input id="pw-new" type="password" name="new_password" class="input" autocomplete="new-password" minlength="8" required>
-      <p class="text-xs text-gray-500 mt-1">მინიმუმ 8 სიმბოლო.</p>
-      <?= $err('new_password') ?>
-    </div>
-    <div>
-      <label class="field-label" for="pw-confirm">გაიმეორეთ ახალი პაროლი *</label>
-      <input id="pw-confirm" type="password" name="confirm_password" class="input" autocomplete="new-password" required>
-      <?= $err('confirm_password') ?>
-    </div>
-    <div class="form-actions flex flex-wrap gap-3 pt-5">
-      <button type="submit" class="btn btn-primary">პაროლის შეცვლა</button>
-      <?php if (!$forced): ?><a href="<?= e(url('/')) ?>" class="btn btn-secondary">გაუქმება</a><?php endif; ?>
-    </div>
-  </form>
+<div class="page-head">
+  <div>
+    <h1>პაროლის შეცვლა</h1>
+    <p><?= $forced ? 'თქვენ დროებითი პაროლით შეხვედით. გასაგრძელებლად დააყენეთ ახალი, მხოლოდ თქვენთვის ცნობილი პაროლი.' : 'შეიყვანეთ ამჟამინდელი პაროლი და აირჩიეთ ახალი.' ?></p>
+  </div>
 </div>
-</div>
+<form method="post" class="panel narrower" novalidate>
+  <?= error_summary($errors, $labels) ?>
+  <?= csrf_field() ?>
+  <div class="fields" style="grid-template-columns:minmax(0,1fr)">
+    <label class="<?= $cls('current_password') ?>" for="f-current_password"><span><?= e($labels['current_password']) ?> <b class="req" aria-hidden="true">*</b></span>
+      <input id="f-current_password" type="password" name="current_password" autocomplete="current-password" required<?= invalid_attr($errors, 'current_password') ?>>
+      <?= field_error($errors, 'current_password') ?>
+    </label>
+    <label class="<?= $cls('new_password') ?>" for="f-new_password"><span>ახალი პაროლი <b class="req" aria-hidden="true">*</b></span>
+      <input id="f-new_password" type="password" name="new_password" autocomplete="new-password" minlength="8" required aria-describedby="new-hint<?= isset($errors['new_password']) ? ' new_password-error' : '' ?>"<?= isset($errors['new_password']) ? ' aria-invalid="true"' : '' ?>>
+      <small class="hint" id="new-hint">მინიმუმ 8 სიმბოლო.</small>
+      <?= field_error($errors, 'new_password') ?>
+    </label>
+    <label class="<?= $cls('confirm_password') ?>" for="f-confirm_password"><span>გაიმეორეთ ახალი პაროლი <b class="req" aria-hidden="true">*</b></span>
+      <input id="f-confirm_password" type="password" name="confirm_password" autocomplete="new-password" required<?= invalid_attr($errors, 'confirm_password') ?>>
+      <?= field_error($errors, 'confirm_password') ?>
+    </label>
+  </div>
+  <div class="form-foot">
+    <button type="submit" class="btn btn-primary"><?= icon('lock') ?>პაროლის შეცვლა</button>
+    <?php if (!$forced): ?><a href="<?= e(url('/')) ?>" class="btn btn-quiet">გაუქმება</a><?php endif; ?>
+  </div>
+</form>
