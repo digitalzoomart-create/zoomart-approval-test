@@ -11,7 +11,8 @@
 <div class="team-toolbar flex flex-wrap gap-2 mb-8">
   <a href="{% url 'person_create' %}" class="btn btn-primary">+ ახალი თანამშრომელი</a>
   <a href="{% url 'department_create' %}" class="btn btn-secondary">+ ახალი დეპარტამენტი</a>
-  <a href="/admin/" class="btn btn-secondary ml-auto">დამატებითი პარამეტრები (გაფართოებული)</a>
+  <a href="{% url 'export_data' %}" class="btn btn-secondary ml-auto">მონაცემების ექსპორტი (გადატანისთვის)</a>
+  <a href="/admin/" class="btn btn-secondary">დამატებითი პარამეტრები (გაფართოებული)</a>
 </div>
 
 {% for dept in departments %}

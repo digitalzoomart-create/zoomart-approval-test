@@ -120,3 +120,29 @@ class TeamManagementTestCase(TestCase):
         new_dept.refresh_from_db()
         self.assertEqual(new_dept.name, "Logistics Team")
         self.assertFalse(new_dept.is_active, "unchecked checkbox should turn is_active off")
+
+
+class ExportDataTests(TestCase):
+    """The one-click export used to move ZooFlow to the company's own hosting."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser("exp-admin", "a@x.ge", "pw-12345678")
+        self.employee = User.objects.create_user("exp-emp", "e@x.ge", "pw-12345678")
+
+    def test_admin_downloads_full_export(self):
+        import json
+        c = Client()
+        c.force_login(self.admin)
+        resp = c.get("/management/export-data/")
+        self.assertEqual(resp.status_code, 200)
+        data = json.loads(resp.content)
+        self.assertEqual(data["format"], "zooflow-export")
+        users = {u["username"]: u for u in data["users"]}
+        self.assertTrue(users["exp-emp"]["password"].startswith("pbkdf2_sha256$"))
+        for key in ("departments", "categories", "requests", "approvals", "comments", "attachments", "payments"):
+            self.assertIn(key, data)
+
+    def test_employee_cannot_export(self):
+        c = Client()
+        c.force_login(self.employee)
+        self.assertEqual(c.get("/management/export-data/").status_code, 404)

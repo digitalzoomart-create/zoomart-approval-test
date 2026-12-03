@@ -9,4 +9,5 @@ urlpatterns = [
     path("team/<int:pk>/toggle-active/", views.person_toggle_active, name="person_toggle_active"),
     path("departments/new/", views.department_create, name="department_create"),
     path("departments/<int:pk>/edit/", views.department_edit, name="department_edit"),
+    path("export-data/", views.export_data, name="export_data"),
 ]
