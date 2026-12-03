@@ -1,10 +1,6 @@
-.venv/
-node_modules/
-__pycache__/
-*.pyc
-db.sqlite3
-staticfiles/
-media/
-screenshots/
-.env
-*.log
+app/config.php
+app/storage/installed.lock
+app/storage/uploads/*/
+app/storage/logs/*.log
+app/storage/sessions/sess_*
+app/storage/import/*.json
